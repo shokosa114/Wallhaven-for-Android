@@ -43,12 +43,14 @@
 
 ## 截图
 
-| 浏览 | 详情 | 收藏 |
-|:---:|:---:|:---:|
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/243f1379-e175-4b08-9770-6b55af9d2cae" width="260" alt="浏览">
-  <img src="https://github.com/user-attachments/assets/78c5397e-7e74-44d9-b855-cccbc437f8cf" width="260" alt="详情">
-  <img src="https://github.com/user-attachments/assets/4be17949-ae26-49ea-be1a-a43b9ea88b69" width="260" alt="收藏">
+  <img src="https://github.com/user-attachments/assets/243f1379-e175-4b08-9770-6b55af9d2cae" width="240" alt="浏览">
+  <img src="https://github.com/user-attachments/assets/78c5397e-7e74-44d9-b855-cccbc437f8cf" width="240" alt="详情">
+  <img src="https://github.com/user-attachments/assets/4be17949-ae26-49ea-be1a-a43b9ea88b69" width="240" alt="收藏">
+</p>
+
+<p align="center">
+  <strong>浏览</strong> &nbsp;|&nbsp; <strong>详情</strong> &nbsp;|&nbsp; <strong>收藏</strong>
 </p>
 
 
