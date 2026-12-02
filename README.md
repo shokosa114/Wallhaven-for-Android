@@ -87,3 +87,6 @@
 本项目为第三方客户端，与 Wallhaven 官方无关。
 
 所有图片版权归原作者所有。本应用仅提供浏览、检索与下载转发，不存储、不分发任何图片内容。
+
+
+仓库地址：https://github.com/shokosa114/Wallhaven-for-Android
