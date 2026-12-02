@@ -45,10 +45,13 @@
 
 | 浏览 | 详情 | 收藏 |
 |:---:|:---:|:---:|
-| ![浏览]<img width="636" height="1386" alt="Screenshot_2026-12-02-16-33-54-87_9e11575c2752fdd6ff175bc28ae50335" src="https://github.com/user-attachments/assets/243f1379-e175-4b08-9770-6b55af9d2cae" /> | 
- | ![详情]<img width="636" height="1386" alt="Screenshot_2026-12-02-16-35-51-51_9e11575c2752fdd6ff175bc28ae50335" src="https://github.com/user-attachments/assets/78c5397e-7e74-44d9-b855-cccbc437f8cf" /> | 
- | ![收藏]<img width="636" height="1386" alt="Screenshot_2026-12-02-16-34-51-38_9e11575c2752fdd6ff175bc28ae50335" src="https://github.com/user-attachments/assets/4be17949-ae26-49ea-be1a-a43b9ea88b69" /> | 
- |
+## 截图
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/243f1379-e175-4b08-9770-6b55af9d2cae" width="260" alt="浏览">
+  <img src="https://github.com/user-attachments/assets/78c5397e-7e74-44d9-b855-cccbc437f8cf" width="260" alt="详情">
+  <img src="https://github.com/user-attachments/assets/4be17949-ae26-49ea-be1a-a43b9ea88b69" width="260" alt="收藏">
+</p>
+
 
 
 ## 运行环境
