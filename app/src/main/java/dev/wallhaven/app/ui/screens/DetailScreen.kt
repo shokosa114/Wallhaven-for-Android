@@ -163,19 +163,23 @@ fun DetailScreen(
             val localFile = remember(w.id) {
                 dev.wallhaven.app.data.Downloads.localPathOf(appCtx, w.id)?.let { java.io.File(it) }
             }
-            // 图片源多级回退：本地 → 原图 → orig 缩略图。
-            // 口令跳转时原图扩展名可能猜错（png/jpg），失败后自动降级，
-            // 保证至少能显示一张图而不是空白。
-            val imageSources = remember(w.id, w.path, localFile) {
+            // 图源分两类，必须分开维护：
+            //   realSources  = 本地文件 → 原图 URL。真正的原图，不含缩略图。
+            //   thumbFallback = /orig/ 缩略图，长边仅 300px，只作最后兜底。
+            //
+            // 早期把缩略图混在同一个 imageSources 里，原图一旦失败就永久降级，
+            // 把 300px 的图放大到全屏，表现为"一直是糊的、不刷新"。
+            val realSources = remember(w.id, w.path, localFile) {
                 buildList {
                     localFile?.let { add(it.absolutePath) }
                     if (w.path.isNotBlank()) add(w.path)
-                    val orig = w.derivedOrigThumb
-                    if (orig.isNotBlank() && orig != w.path) add(orig)
                 }.distinct()
             }
-            var srcIdx by remember(imageSources) { mutableStateOf(0) }
-            val imageSrc = imageSources.getOrElse(srcIdx) { w.path }
+            var realIdx by remember(realSources) { mutableStateOf(0) }
+            val realSrc = realSources.getOrElse(realIdx) { w.path }
+            // 原图全部失败后才启用缩略图兜底
+            var baseOnThumb by remember(w.id) { mutableStateOf(false) }
+            val thumbFallback = w.derivedOrigThumb
             val rawZoom = zoomByPage[page] ?: 1f
             // 当前页用动画值，非当前页用原始值（避免后台页也跑动画）
             // 只有当前页用动画值；相邻页用各自的原始值，否则缩放会串页叠加
@@ -184,6 +188,16 @@ fun DetailScreen(
             val offset = panByPage[page] ?: Offset.Zero
             val offsetClamped = clampPan(offset, rawZoom, screenW, screenH)
 
+            // 解码尺寸跟随放大倍数：
+            // 固定按屏幕尺寸解码时，16000x9000 的原图只解出 ~1240x2760，
+            // 放大到 2x 以上像素就不够，画面发虚。
+            //
+            // 上限取 8192 而非 4096：1080 宽屏放大 4 倍需要 4320 像素，
+            // 4096 会让 4x 档差一截。8192 在多数设备的 GPU 纹理上限内，
+            // 超出时 Coil 会自动降级为软件位图，不影响正确性。
+            val zoomTier = zoomTierOf(rawZoom)
+            val decodeW = (screenW * 1.15f * zoomTier).toInt().coerceIn(720, 8192)
+            val decodeH = (screenH * 1.15f * zoomTier).toInt().coerceIn(1280, 8192)
             Box(
                 Modifier
                     .fillMaxSize()
@@ -288,54 +302,95 @@ fun DetailScreen(
                     },
                 contentAlignment = Alignment.Center,
             ) {
-                SubcomposeAsyncImage(
-                    // 本地优先：已下载的图直接读磁盘，避免重复走网络
-                    // 尺寸按屏幕 1.15x 解码（够放到 2.5x 时看），不用固定 1080p：
-                    // 固定值会让小图被放大解码、大图解码更久，都拖慢首屏
-                    model = coil.request.ImageRequest.Builder(appCtx)
-                        .data(imageSrc)
-                        // 固定 diskCacheKey：列表刷新时用它判断原图是否已缓存
-                        .diskCacheKey(dev.wallhaven.app.data.ImageCacheProbe.fullCacheKey(w.path))
-                        .size(
-                            (screenW * 1.15f).toInt().coerceAtLeast(720),
-                            (screenH * 1.15f).toInt().coerceAtLeast(1280),
+                // 双层图片：
+                //   底层 = 固定低清档，永不重新解码，负责"永远有东西显示"
+                //   上层 = 当前缩放档，解码完成后淡入覆盖
+                //
+                // 这样跨档位重新解码时不会出现转圈或白屏，
+                // 用户看到的是"低清拉伸 → 平滑变清晰"，而非"图消失 → 转圈 → 图出现"。
+                // 底层尺寸：屏幕的 1.15 倍，上限 3072。
+                // 上限不能太低 —— 竖图在 Fit 模式下撑满高度，
+                // 2048 的封顶会让 2K 屏的竖图在 1x 时就已经被压糊。
+                val baseW = (screenW * 1.15f).toInt().coerceIn(720, 3072)
+                val baseH = (screenH * 1.15f).toInt().coerceIn(1280, 3072)
+                val sameAsBase = zoomTier <= 1f
+
+                Box(Modifier.fillMaxSize()) {
+                    // ---------- 底层：低清常驻 ----------
+                    SubcomposeAsyncImage(
+                        model = coil.request.ImageRequest.Builder(appCtx)
+                            .data(if (baseOnThumb && thumbFallback.isNotBlank()) thumbFallback else realSrc)
+                            .diskCacheKey(dev.wallhaven.app.data.ImageCacheProbe.fullCacheKey(w.path))
+                            .size(baseW, baseH)
+                            // 固定键：这一层永远只解一次
+                            .memoryCacheKey("${w.id}@base")
+                            .precision(coil.size.Precision.INEXACT)
+                            .crossfade(false)
+                            .build(),
+                        contentScale = ContentScale.Fit,
+                        contentDescription = null,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer(
+                                scaleX = pageZoom,
+                                scaleY = pageZoom,
+                                translationX = offsetClamped.x,
+                                translationY = offsetClamped.y,
+                            ),
+                        loading = {
+                            // 首次进入：低清还没解出来，显示转圈
+                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                CircularProgressIndicator(
+                                    color = Accent, strokeWidth = 2.dp,
+                                    modifier = Modifier.size(26.dp),
+                                )
+                            }
+                        },
+                        error = {
+                            // 先降级到下一个原图源；全部失败才启用缩略图兜底
+                            if (realIdx < realSources.lastIndex) {
+                                LaunchedEffect(realIdx) { realIdx++ }
+                            } else if (thumbFallback.isNotBlank() && !baseOnThumb) {
+                                LaunchedEffect(Unit) { baseOnThumb = true }
+                            }
+                        },
+                    )
+                    // ---------- 上层：高清档，解码完成淡入 ----------
+                    // 与底层同档时不渲染，避免重复解码和多余合成
+                    if (!sameAsBase) {
+                        var highReady by remember(w.id, zoomTier) { mutableStateOf(false) }
+                        SubcomposeAsyncImage(
+                            model = coil.request.ImageRequest.Builder(appCtx)
+                                .data(realSrc)
+                                .size(decodeW, decodeH)
+                                .memoryCacheKey("${w.id}@${zoomTier}x")
+                                .precision(coil.size.Precision.INEXACT)
+                                .crossfade(false)
+                                .build(),
+                            contentScale = ContentScale.Fit,
+                            contentDescription = w.resolution,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer(
+                                    scaleX = pageZoom,
+                                    scaleY = pageZoom,
+                                    translationX = offsetClamped.x,
+                                    translationY = offsetClamped.y,
+                                    // 未就绪时透明：底层低清继续显示
+                                    alpha = if (highReady) 1f else 0f,
+                                ),
+                            onSuccess = { highReady = true },
+                            loading = {
+                                // 高清解码中：什么都不画，让底层透上来
+                                LaunchedEffect(Unit) { highReady = false }
+                            },
+                            error = {
+                                // 高清失败：保持底层低清，不显示错误
+                                LaunchedEffect(Unit) { highReady = false }
+                            },
                         )
-                        .precision(coil.size.Precision.INEXACT)
-                        // 无淡入：命中缓存时直接就位，避免"转圈→淡入"的等待感
-                        .crossfade(false)
-                        .build(),
-                    contentDescription = w.resolution,
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer(
-                            scaleX = pageZoom,
-                            scaleY = pageZoom,
-                            translationX = offsetClamped.x,
-                            translationY = offsetClamped.y,
-                        ),
-                    loading = {
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator(
-                                color = Accent, strokeWidth = 2.dp,
-                                modifier = Modifier.size(26.dp),
-                            )
-                        }
-                    },
-                    error = {
-                        // 加载失败自动降级到下一个源
-                        if (srcIdx < imageSources.lastIndex) {
-                            LaunchedEffect(srcIdx) { srcIdx++ }
-                        }
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text(
-                                "加载失败",
-                                color = Color.White.copy(alpha = 0.5f),
-                                fontSize = 12.sp,
-                            )
-                        }
-                    },
-                )
+                    }
+                }
             }
         }
 
@@ -770,4 +825,16 @@ private fun clampPan(offset: Offset, zoom: Float, w: Float, h: Float): Offset {
         x = offset.x.coerceIn(-maxX, maxX),
         y = offset.y.coerceIn(-maxY, maxY),
     )
+}
+/**
+ * 把连续缩放值映射到离散的解码档位。
+ *
+ * 取整档位是为了让 [ImageRequest.size] 只在跨档时变化，
+ * 否则捏合过程中每一帧都会生成新请求，反复解码导致卡顿。
+ */
+private fun zoomTierOf(zoom: Float): Float = when {
+    zoom <= 1.2f -> 1f
+    zoom <= 2.5f -> 2.5f
+    zoom <= 4f -> 4f
+    else -> 6f
 }
