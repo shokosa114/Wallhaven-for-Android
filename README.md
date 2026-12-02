@@ -1,4 +1,3 @@
-<img width="1272" height="2772" alt="Screenshot_2026-12-02-16-34-51-38_9e11575c2752fdd6ff175bc28ae50335" src="https://github.com/user-attachments/assets/efa4e353-5699-4995-af7e-3080488a8ce9" /># Wallhaven for Android
 
 一个第三方的 [Wallhaven]安卓客户端，用 Kotlin + Jetpack Compose 从零构建。
 
