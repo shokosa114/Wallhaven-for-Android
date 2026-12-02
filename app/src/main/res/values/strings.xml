@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Wallhaven</string>
+    <string name="search_hint">搜索壁纸、标签、作者…</string>
+    <string name="nav_latest">最新</string>
+    <string name="nav_hot">热门</string>
+    <string name="nav_toplist">排行榜</string>
+    <string name="nav_random">随机</string>
+    <string name="nav_tags">标签</string>
+    <string name="nav_favorites">收藏</string>
+</resources>
