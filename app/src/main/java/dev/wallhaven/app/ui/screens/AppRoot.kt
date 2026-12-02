@@ -85,6 +85,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.ui.text.style.TextOverflow
 
 @Composable
 fun AppRoot(
@@ -982,22 +983,26 @@ private fun BottomBar(
                 tintAlpha = 0.52f,
             ) {
                 Row(
-                    Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                    Modifier
+                        // 关键：撑满可用宽度，让 5 个按钮均分，避免内容撑破屏幕
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 5.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    QuickBtn("最新", Icons.Filled.Bolt, activeMode == ListingMode.LATEST) {
+                    QuickBtn("最新", Icons.Filled.Bolt, activeMode == ListingMode.LATEST, Modifier.weight(1f)) {
                         onQuick(ListingMode.LATEST)
                     }
-                    QuickBtn("热门", Icons.Filled.LocalFireDepartment, activeMode == ListingMode.HOT) {
+                    QuickBtn("热门", Icons.Filled.LocalFireDepartment, activeMode == ListingMode.HOT, Modifier.weight(1f)) {
                         onQuick(ListingMode.HOT)
                     }
-                    QuickBtn("排行", Icons.Filled.EmojiEvents, activeMode == ListingMode.TOPLIST) {
+                    QuickBtn("排行", Icons.Filled.EmojiEvents, activeMode == ListingMode.TOPLIST, Modifier.weight(1f)) {
                         onQuick(ListingMode.TOPLIST)
                     }
-                    QuickBtn("随机", Icons.Filled.Shuffle, activeMode == ListingMode.RANDOM) {
+                    QuickBtn("随机", Icons.Filled.Shuffle, activeMode == ListingMode.RANDOM, Modifier.weight(1f)) {
                         onQuick(ListingMode.RANDOM)
                     }
-                    QuickBtn("少标签", Icons.Filled.Explore, activeMode == ListingMode.UNTAGGED) {
+                    QuickBtn("少标签", Icons.Filled.Explore, activeMode == ListingMode.UNTAGGED, Modifier.weight(1f)) {
                         onQuick(ListingMode.UNTAGGED)
                     }
                 }
@@ -1033,28 +1038,32 @@ private fun QuickBtn(
     label: String,
     icon: ImageVector,
     active: Boolean,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     val c = WhTheme.colors
-    LiquidGlassPill(selected = active) {
+    LiquidGlassPill(selected = active, modifier = modifier) {
         Row(
             Modifier
+                .fillMaxWidth()
                 .clickable(enabled = !active, onClick = onClick)
-                .padding(horizontal = 12.dp, vertical = 6.dp),
+                .padding(horizontal = 6.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
                 icon, null,
-                // 未选中也要够深：fg 比 fgDim 对比度高得多
                 tint = if (active) c.accent else c.fg.copy(alpha = 0.82f),
                 modifier = Modifier.size(13.dp),
             )
-            Spacer(Modifier.width(4.dp))
+            Spacer(Modifier.width(3.dp))
             Text(
                 label,
                 color = if (active) c.accent else c.fg.copy(alpha = 0.82f),
-                fontSize = 11.5.sp,
+                fontSize = 11.sp,
                 fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }

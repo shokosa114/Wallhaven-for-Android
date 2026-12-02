@@ -112,8 +112,11 @@ fun WallhavenTheme(
         )
     }
 
-    CompositionLocalProvider(LocalWh provides wh) {
-        MaterialTheme(colorScheme = scheme, content = content)
+    // 自适应密度：钳制字体缩放、窄屏微缩，避免不同设备上布局撑破
+    ProvideAdaptiveDensity {
+        CompositionLocalProvider(LocalWh provides wh) {
+            MaterialTheme(colorScheme = scheme, content = content)
+        }
     }
 }
 
