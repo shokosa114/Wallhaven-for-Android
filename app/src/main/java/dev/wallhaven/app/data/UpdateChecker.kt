@@ -5,6 +5,8 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.IOException
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * 版本检查：对比 GitHub Releases 最新 tag 与本地版本。
@@ -52,8 +54,8 @@ object UpdateChecker {
      *
      * @param current 本地版本名，如 "1.0"
      */
-    suspend fun check(current: String): Result {
-        return try {
+    suspend fun check(current: String): Result = withContext(Dispatchers.IO) {
+        try {
             val client = okhttp3.OkHttpClient.Builder()
                 .connectTimeout(12, TimeUnit.SECONDS)
                 .readTimeout(12, TimeUnit.SECONDS)
@@ -68,18 +70,18 @@ object UpdateChecker {
             client.newCall(req).execute().use { resp ->
                 when {
                     resp.code == 404 ->
-                        return Result.Failed("仓库还没有发布版本")
+                        return@withContext Result.Failed("仓库还没有发布版本")
                     resp.code == 403 ->
-                        return Result.Failed("请求过于频繁，请稍后再试")
+                        return@withContext Result.Failed("请求过于频繁，请稍后再试")
                     !resp.isSuccessful ->
-                        return Result.Failed("服务器返回 ${resp.code}")
+                        return@withContext Result.Failed("服务器返回 ${resp.code}")
                 }
                 val text = resp.body?.string().orEmpty()
-                if (text.isBlank()) return Result.Failed("响应为空")
+                if (text.isBlank()) return@withContext Result.Failed("响应为空")
 
                 val rel = json.decodeFromString(Release.serializer(), text)
                 val latest = rel.tagName.removePrefix("v").removePrefix("V").trim()
-                if (latest.isBlank()) return Result.Failed("无法解析版本号")
+                if (latest.isBlank()) return@withContext Result.Failed("无法解析版本号")
 
                 if (isNewer(latest, current)) {
                     Result.Newer(
@@ -95,9 +97,13 @@ object UpdateChecker {
         } catch (e: IOException) {
             // 网络不可达、超时、DNS 失败等
             Result.Failed("网络连接失败，请检查网络后重试")
+        } catch (e: kotlinx.serialization.SerializationException) {
+            // JSON 结构与预期不符（字段缺失、类型不符、被混淆改名等）
+            Result.Failed("版本信息解析失败，请稍后重试")
         } catch (e: Exception) {
-            // 解析异常等，兜底不让它冒到 UI
-            Result.Failed("检查更新失败：${e.message ?: "未知错误"}")
+            // 其他异常兜底，保留类型名便于排查
+            val detail = e::class.simpleName ?: "Unknown"
+            Result.Failed("检查更新失败（$detail）")
         }
     }
 
