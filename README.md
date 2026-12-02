@@ -72,6 +72,7 @@
 | 构建 JDK | **JDK 17**（AGP 8.7 不支持 JDK 21+） |
 | Android SDK | compileSdk 35、build-tools 35.0.0 |
 | Gradle | 8.14（用 wrapper） |
+
 本人只在自己的机器运行测试过（Android17），不保证所有机器都不会产生兼容性问题。
 
 ## 安装
