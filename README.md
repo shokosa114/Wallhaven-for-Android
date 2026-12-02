@@ -45,7 +45,6 @@
 
 | 浏览 | 详情 | 收藏 |
 |:---:|:---:|:---:|
-## 截图
 <p align="center">
   <img src="https://github.com/user-attachments/assets/243f1379-e175-4b08-9770-6b55af9d2cae" width="260" alt="浏览">
   <img src="https://github.com/user-attachments/assets/78c5397e-7e74-44d9-b855-cccbc437f8cf" width="260" alt="详情">
