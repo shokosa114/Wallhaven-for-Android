@@ -79,7 +79,7 @@
 
 从 [Releases](https://github.com/shokosa114/Wallhaven-for-Android/releases) 下载最新 APK：
 
-1. 下载 `wallhaven-1.0-release.apk`
+1. 下载 `wallhaven-xxx-release.apk`
 2. 允许「安装未知来源应用」
 3. 安装后首次启动会请求网络权限
 
